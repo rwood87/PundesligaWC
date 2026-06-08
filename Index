@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Cup 2026 Predictions</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --primary: #1a3a5c; --secondary: #c8102e; --accent: #f4a623;
+    --bg: #f0f4f8; --card: #ffffff; --text: #1a1a2e;
+    --muted: #6b7280; --green: #16a34a; --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: linear-gradient(135deg, var(--primary), #0f2b47); color: white; padding: 20px 24px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+  header .trophy { font-size: 2.5rem; }
+  header h1 { font-size: 1.5rem; font-weight: 700; }
+  header p { font-size: 0.85rem; opacity: 0.8; margin-top: 2px; }
+  nav { background: var(--primary); display: flex; flex-wrap: wrap; padding: 0 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+  nav button { color: rgba(255,255,255,0.75); background: none; border: none; padding: 13px 16px; cursor: pointer; font-size: 0.88rem; font-weight: 500; border-bottom: 3px solid transparent; transition: all 0.2s; }
+  nav button:hover { color: white; background: rgba(255,255,255,0.07); }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .page { display: none; padding: 24px; max-width: 1200px; margin: 0 auto; }
+  .page.active { display: block; }
+  .card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,0.06); padding: 24px; margin-bottom: 20px; }
+  .card h2 { font-size: 1.2rem; font-weight: 700; color: var(--primary); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--border); }
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  input[type=text], input[type=password], select { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: #f8fafc; transition: border-color 0.2s; }
+  input:focus, select:focus { outline: none; border-color: var(--primary); background: white; }
+  .btn { padding: 11px 24px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: var(--secondary); color: white; }
+  .btn-primary:hover { background: #a00e24; }
+  .btn-success { background: var(--green); color: white; }
+  .btn-success:hover { background: #14532d; }
+  .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+  .btn-outline:hover { background: var(--primary); color: white; }
+  .points-guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .points-item { background: linear-gradient(135deg, #f8fafc, #f0f4f8); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  .points-badge { background: var(--accent); color: white; font-weight: 700; font-size: 1rem; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .points-item span { font-size: 0.85rem; font-weight: 500; }
+  .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+  .group-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .group-header { background: var(--primary); color: white; padding: 8px 14px; font-weight: 700; font-size: 0.9rem; }
+  .group-card ul { list-style: none; padding: 8px 0; }
+  .group-card li { padding: 7px 14px; font-size: 0.9rem; border-bottom: 1px solid #f0f4f8; }
+  .group-card li:last-child { border-bottom: none; }
+  .knockout-bracket { overflow-x: auto; padding: 10px 0; }
+  .bracket-stages { display: flex; min-width: 900px; }
+  .stage { flex: 1; display: flex; flex-direction: column; }
+  .stage-title { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 4px; background: #f8fafc; border-bottom: 2px solid var(--border); margin-bottom: 10px; }
+  .stage-matches { display: flex; flex-direction: column; justify-content: space-around; flex: 1; gap: 6px; padding: 4px; }
+  .match-box { background: white; border: 1.5px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 0.75rem; min-height: 36px; display: flex; align-items: center; }
+  .stage.final .match-box { border-color: var(--accent); border-width: 2px; text-align: center; justify-content: center; font-weight: 700; }
+  .leaderboard-table { width: 100%; border-collapse: collapse; }
+  .leaderboard-table th { background: var(--primary); color: white; padding: 12px 16px; text-align: left; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .leaderboard-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+  .leaderboard-table tr:hover td { background: #f8fafc; }
+  .rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-weight: 700; font-size: 0.85rem; }
+  .rank-1 { background: #FFD700; color: #333; } .rank-2 { background: #C0C0C0; color: #333; }
+  .rank-3 { background: #CD7F32; color: white; } .rank-other { background: var(--border); color: var(--muted); }
+  .score-bar { height: 8px; border-radius: 4px; background: var(--primary); }
+  .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; line-height: 1.5; }
+  .alert-success { background: #dcfce7; border: 1px solid #86efac; color: #14532d; }
+  .alert-error { background: #fef2f2; border: 1px solid #fca5a5; color: #7f1d1d; }
+  .alert-info { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; }
+  .alert-warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+  .tag { display: inline-block; background: #eff6ff; color: var(--primary); border-radius: 4px; padding: 2px 8px; font-size: 0.78rem; font-weight: 600; margin: 2px; }
+  .fst { font-size: 1rem; font-weight: 700; color: var(--primary); margin: 20px 0 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .england-stages { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .stage-btn { padding: 8px 14px; border: 2px solid var(--border); border-radius: 8px; background: white; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.15s; }
+  .stage-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .stage-btn.selected { border-color: var(--primary); background: var(--primary); color: white; }
+  .multiselect { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; max-height: 200px; overflow-y: auto; padding: 4px; }
+  .team-chip { padding: 6px 12px; border: 2px solid var(--border); border-radius: 20px; background: white; cursor: pointer; font-size: 0.82rem; font-weight: 500; transition: all 0.15s; }
+  .team-chip:hover { border-color: var(--accent); }
+  .team-chip.selected { border-color: var(--primary); background: var(--primary); color: white; }
+  .team-chip.maxed:not(.selected) { opacity: 0.35; cursor: not-allowed; }
+  .breakdown-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .breakdown-table th { background: #f0f4f8; padding: 8px 12px; text-align: left; font-weight: 600; color: var(--muted); }
+  .breakdown-table td { padding: 8px 12px; border-bottom: 1px solid #f0f4f8; }
+  .pts-cell { font-weight: 700; color: var(--green); }
+  .entry-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 0.88rem; flex-wrap: wrap; gap: 6px; }
+  .entry-row:hover { background: #f8fafc; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  .spinner-dark { border-color: var(--border); border-top-color: var(--primary); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .setup-step { display: flex; gap: 14px; margin-bottom: 18px; }
+  .step-num { background: var(--primary); color: white; font-weight: 700; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; margin-top: 2px; }
+  .step-body { font-size: 0.9rem; line-height: 1.7; }
+  .step-body code { background: #f0f4f8; padding: 2px 7px; border-radius: 4px; font-size: 0.82rem; color: var(--secondary); font-family: monospace; }
+  .step-body pre { background: #1e293b; color: #e2e8f0; padding: 12px 16px; border-radius: 8px; font-size: 0.8rem; overflow-x: auto; margin: 8px 0; line-height: 1.6; }
+  .config-banner { background: linear-gradient(135deg, #1e293b, #0f172a); color: #f1f5f9; padding: 16px 20px; border-radius: 10px; margin-bottom: 20px; font-family: monospace; font-size: 0.85rem; line-height: 1.8; }
+  .config-banner .not-set { color: #f87171; }
+  .config-banner .is-set { color: #86efac; }
+  @media(max-width: 600px) { .points-guide { grid-template-columns: 1fr 1fr; } nav button { padding: 10px 10px; font-size: 0.78rem; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="trophy">🏆</div>
+  <div>
+    <h1>World Cup 2026 Predictions</h1>
+    <p id="header-sub">Office Predictions League — loading…</p>
+  </div>
+</header>
+<nav>
+  <button class="active" onclick="showPage('predict',this)">📝 Predictions</button>
+  <button onclick="showPage('leaderboard',this)">🏅 Leaderboard</button>
+  <button onclick="showPage('groups',this)">👥 Groups</button>
+  <button onclick="showPage('knockout',this)">🏆 Knockout</button>
+  <button onclick="showPage('admin',this)">🔐 Admin</button>
+  <button onclick="showPage('setup',this)">⚙️ Setup</button>
+</nav>
+
+<!-- ===== PREDICT ===== -->
+<div id="page-predict" class="page active">
+  <div id="not-configured-banner" class="card" style="display:none">
+    <div class="alert alert-warn">⚠️ <strong>Supabase is not configured yet.</strong> Go to the <strong>Setup</strong> tab and follow the steps to connect your database. This only needs to be done once.</div>
+  </div>
+  <div class="card">
+    <h2>📋 Points Guide</h2>
+    <div class="points-guide">
+      <div class="points-item"><div class="points-badge">10</div><span>World Cup Winner</span></div>
+      <div class="points-item"><div class="points-badge">5</div><span>Highest Scoring Player</span></div>
+      <div class="points-item"><div class="points-badge">3</div><span>Top 3 Scoring Teams (each)</span></div>
+      <div class="points-item"><div class="points-badge">2</div><span>Each Correct Semi-Finalist</span></div>
+      <div class="points-item"><div class="points-badge">2</div><span>England's Exit Stage</span></div>
+      <div class="points-item"><div class="points-badge">1</div><span>Each Correct Group Winner</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>✏️ Submit Your Predictions</h2>
+    <div id="predict-alert"></div>
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="pred-name" placeholder="e.g. Ross Wood" />
+    </div>
+    <div class="fst">🥇 World Cup Winner <span style="color:var(--accent)">(10 pts)</span></div>
+    <div class="form-group"><select id="pred-winner"><option value="">— Select a team —</option></select></div>
+    <div class="fst">🎯 Semi-Finalists <span style="color:var(--accent)">(2 pts each — pick 4)</span></div>
+    <div class="multiselect" id="semi-chips"></div>
+    <div style="margin-top:6px;font-size:0.8rem;color:var(--muted)">Selected: <span id="semi-count">0</span>/4</div>
+    <div class="fst">⚽ Highest Scoring Player <span style="color:var(--accent)">(5 pts)</span></div>
+    <div class="form-group"><input type="text" id="pred-topscorer" placeholder="e.g. Kylian Mbappé" /></div>
+    <div class="fst">🔥 Top 3 Scoring Teams <span style="color:var(--accent)">(3 pts each — pick 3)</span></div>
+    <div class="multiselect" id="topteam-chips"></div>
+    <div style="margin-top:6px;font-size:0.8rem;color:var(--muted)">Selected: <span id="topteam-count">0</span>/3</div>
+    <div class="fst">🦁 Where Will England Finish? <span style="color:var(--accent)">(2 pts)</span></div>
+    <div class="england-stages" id="england-stages">
+      <button class="stage-btn" onclick="selEngland(this,'Group Stage')">Group Stage</button>
+      <button class="stage-btn" onclick="selEngland(this,'Round of 32')">Round of 32</button>
+      <button class="stage-btn" onclick="selEngland(this,'Round of 16')">Round of 16</button>
+      <button class="stage-btn" onclick="selEngland(this,'Quarter-Final')">Quarter-Final</button>
+      <button class="stage-btn" onclick="selEngland(this,'Semi-Final')">Semi-Final</button>
+      <button class="stage-btn" onclick="selEngland(this,'Runner-Up')">Runner-Up</button>
+      <button class="stage-btn" onclick="selEngland(this,'Winners')">🏆 Winners</button>
+    </div>
+    <div class="fst">📊 Group Winners <span style="color:var(--accent)">(1 pt each)</span></div>
+    <div id="group-winners-form" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:10px;"></div>
+    <button class="btn btn-primary" style="margin-top:16px;width:100%" onclick="submitPrediction()">🚀 Submit Predictions</button>
+  </div>
+</div>
+
+<!-- ===== LEADERBOARD ===== -->
+<div id="page-leaderboard" class="page">
+  <div class="card">
+    <h2>🏅 Leaderboard</h2>
+    <div id="lb-status" class="alert alert-info">Loading…</div>
+    <table class="leaderboard-table">
+      <thead><tr><th>Rank</th><th>Player</th><th>Score</th><th>Progress</th></tr></thead>
+      <tbody id="lb-body"><tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">Loading…</td></tr></tbody>
+    </table>
+    <button class="btn btn-outline" style="margin-top:16px" onclick="loadLeaderboard()">🔄 Refresh</button>
+  </div>
+  <div class="card" id="breakdown-card" style="display:none">
+    <h2>📈 Score Breakdown</h2>
+    <div id="breakdown-content"></div>
+  </div>
+</div>
+
+<!-- ===== GROUPS ===== -->
+<div id="page-groups" class="page">
+  <div class="card">
+    <h2>👥 World Cup 2026 Groups — 48 Teams, 12 Groups</h2>
+    <div class="alert alert-info" style="margin-bottom:16px">Top 2 from each group + 8 best 3rd-placed teams advance. Tournament begins 11 June 2026.</div>
+    <div class="groups-grid" id="groups-grid"></div>
+  </div>
+</div>
+
+<!-- ===== KNOCKOUT ===== -->
+<div id="page-knockout" class="page">
+  <div class="card">
+    <h2>🏆 Knockout Stage</h2>
+    <div class="alert alert-info" style="margin-bottom:16px">Round of 32 starts 28 June. Final is 19 July at MetLife Stadium, New Jersey.</div>
+    <div class="knockout-bracket"><div class="bracket-stages" id="bracket"></div></div>
+  </div>
+</div>
+
+<!-- ===== ADMIN ===== -->
+<div id="page-admin" class="page">
+  <div id="admin-login-wrap">
+    <div class="card" style="max-width:420px;margin:40px auto">
+      <h2>🔐 Admin Login</h2>
+      <div id="admin-login-alert"></div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="admin-pw" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doAdminLogin()" />
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="doAdminLogin()">Login</button>
+      <p style="margin-top:10px;font-size:0.8rem;color:var(--muted)">Set your password in the Setup tab. Default: <code>worldcup2026</code></p>
+    </div>
+  </div>
+  <div id="admin-panel" style="display:none">
+    <div class="card">
+      <h2>⚙️ Admin Panel</h2>
+      <button class="btn btn-outline" onclick="doAdminLogout()" style="float:right;margin-top:-40px">Logout</button>
+      <div id="admin-alert"></div>
+      <p style="color:var(--muted);font-size:0.88rem">Enter correct outcomes below. All player scores update automatically.</p>
+    </div>
+    <div class="card">
+      <h2>🎯 Correct Outcomes</h2>
+      <div class="fst">🥇 World Cup Winner</div>
+      <div class="form-group"><select id="res-winner"><option value="">— Not decided yet —</option></select></div>
+      <div class="fst">🏅 Actual Semi-Finalists (select 4)</div>
+      <div class="multiselect" id="res-semi-chips"></div>
+      <div style="margin-top:4px;font-size:0.8rem;color:var(--muted)">Selected: <span id="res-semi-count">0</span>/4</div>
+      <div class="fst">⚽ Highest Scoring Player</div>
+      <div class="form-group"><input type="text" id="res-topscorer" placeholder="e.g. Kylian Mbappé" /></div>
+      <div class="fst">🔥 Top 3 Scoring Teams (select 3)</div>
+      <div class="multiselect" id="res-topteam-chips"></div>
+      <div style="margin-top:4px;font-size:0.8rem;color:var(--muted)">Selected: <span id="res-topteam-count">0</span>/3</div>
+      <div class="fst">🦁 England's Exit Stage</div>
+      <div class="england-stages" id="res-england-stages">
+        <button class="stage-btn" onclick="selResEngland(this,'Group Stage')">Group Stage</button>
+        <button class="stage-btn" onclick="selResEngland(this,'Round of 32')">Round of 32</button>
+        <button class="stage-btn" onclick="selResEngland(this,'Round of 16')">Round of 16</button>
+        <button class="stage-btn" onclick="selResEngland(this,'Quarter-Final')">Quarter-Final</button>
+        <button class="stage-btn" onclick="selResEngland(this,'Semi-Final')">Semi-Final</button>
+        <button class="stage-btn" onclick="selResEngland(this,'Runner-Up')">Runner-Up</button>
+        <button class="stage-btn" onclick="selResEngland(this,'Winners')">🏆 Winners</button>
+      </div>
+      <div class="fst">📊 Correct Group Winners</div>
+      <div id="res-group-winners" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:16px;"></div>
+      <button class="btn btn-success" style="width:100%" onclick="saveResults()">💾 Save &amp; Recalculate All Scores</button>
+    </div>
+    <div class="card">
+      <h2>📋 All Entries</h2>
+      <div id="entries-list"></div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-outline" onclick="exportCSV()">📥 Export CSV</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SETUP ===== -->
+<div id="page-setup" class="page">
+  <div class="card">
+    <h2>⚙️ Setup Guide</h2>
+    <div class="alert alert-warn" style="margin-bottom:20px">Complete these steps once. You need a free Supabase account — no credit card required.</div>
+
+    <div class="setup-step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <strong>Create a free Supabase project</strong><br>
+        Go to <a href="https://supabase.com" target="_blank" style="color:var(--primary)">supabase.com</a> → Sign up → New Project. Pick any name (e.g. <code>wc2026</code>) and a strong database password. Wait ~2 minutes for it to spin up.
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <strong>Create the two tables using the SQL Editor</strong><br>
+        In your Supabase dashboard, go to <strong>SQL Editor</strong> and run this SQL:
+        <pre>-- Predictions table
+create table if not exists wc2026_predictions (
+  id uuid default gen_random_uuid() primary key,
+  player_name text not null,
+  winner text,
+  semis jsonb,
+  top_scorer text,
+  top_teams jsonb,
+  england text,
+  group_winners jsonb,
+  score integer default 0,
+  submitted_at timestamptz default now()
+);
+
+-- Results table (admin only)
+create table if not exists wc2026_results (
+  id uuid default gen_random_uuid() primary key,
+  winner text,
+  semis jsonb,
+  top_scorer text,
+  top_teams jsonb,
+  england text,
+  group_winners jsonb,
+  updated_at timestamptz default now()
+);
+
+-- Allow anyone to read/write predictions (no login needed)
+alter table wc2026_predictions enable row level security;
+create policy "public_read" on wc2026_predictions for select using (true);
+create policy "public_insert" on wc2026_predictions for insert with check (true);
+create policy "public_update" on wc2026_predictions for update using (true);
+create policy "public_delete" on wc2026_predictions for delete using (true);
+
+-- Allow anyone to read results
+alter table wc2026_results enable row level security;
+create policy "public_read" on wc2026_results for select using (true);
+create policy "public_insert" on wc2026_results for insert with check (true);
+create policy "public_update" on wc2026_results for update using (true);</pre>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <strong>Get your Project URL and Anon Key</strong><br>
+        In Supabase → <strong>Settings → API Keys</strong>. Copy the <strong>Project URL</strong> and the <strong>anon / public</strong> key. Paste them below.
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <strong>Host on GitHub Pages (free, public URL)</strong><br>
+        1. Create a free account at <a href="https://github.com" target="_blank" style="color:var(--primary)">github.com</a><br>
+        2. Create a new <strong>public repository</strong> (e.g. <code>wc2026-predictions</code>)<br>
+        3. Upload this HTML file — rename it to <code>index.html</code><br>
+        4. Go to <strong>Settings → Pages → Source: Deploy from branch (main)</strong><br>
+        5. Your app will be live at <code>https://yourusername.github.io/wc2026-predictions</code><br>
+        Share that URL with everyone in the office — no login required to use it!
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-num">5</div>
+      <div class="step-body">
+        <strong>Paste your credentials below and save</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🔑 Configuration</h2>
+    <div id="config-status" class="config-banner">Loading config…</div>
+    <div class="form-group">
+      <label>Supabase Project URL</label>
+      <input type="text" id="cfg-url" placeholder="https://xxxxxxxxxxxxxxxxxxxx.supabase.co" />
+    </div>
+    <div class="form-group">
+      <label>Supabase Anon Key (public — safe to expose)</label>
+      <input type="text" id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+    </div>
+    <div class="form-group">
+      <label>Admin Password</label>
+      <input type="password" id="cfg-admin-pw" placeholder="Default: worldcup2026" />
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-success" onclick="saveConfig()">💾 Save Configuration</button>
+      <button class="btn btn-outline" onclick="testConnection()">🔍 Test Connection</button>
+    </div>
+    <div id="setup-alert" style="margin-top:14px"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CONFIG — stored in localStorage
+// ============================================================
+const CFG_URL  = 'wc2026_sb_url';
+const CFG_KEY  = 'wc2026_sb_key';
+const CFG_PW   = 'wc2026_admin_pw';
+const DEFAULT_PW = 'worldcup2026';
+// Hard-coded defaults — paste your values here
+const DEFAULT_URL = 'https://kkfqtfufyyoknzowquns.supabase.co';  // ← your Project URL
+const DEFAULT_KEY = 'sb_publishable_Y4ahG6y9AYpUS5V70UsQtg_ztzsNyos';                        // ← your anon key
+let sbClient = null;
+
+function getConfig() {
+  return {
+    url: localStorage.getItem(CFG_URL) || DEFAULT_URL,
+    key: localStorage.getItem(CFG_KEY) || DEFAULT_KEY,
+    pw:  localStorage.getItem(CFG_PW)  || DEFAULT_PW
+  };
+}
+
+function initSupabase() {
+  const { url, key } = getConfig();
+  if (url && key) {
+    sbClient = supabase.createClient(url, key);
+    return true;
+  }
+  return false;
+}
+
+// ============================================================
+// DATA
+// ============================================================
+const GROUPS = {
+  A: ['Mexico','South Korea','South Africa','Czech Republic'],
+  B: ['Canada','Switzerland','Qatar','Bosnia & Herzegovina'],
+  C: ['Brazil','Morocco','Scotland','Haiti'],
+  D: ['USA','Australia','Paraguay','Türkiye'],
+  E: ['Germany','Ecuador','Ivory Coast','Curaçao'],
+  F: ['Netherlands','Japan','Tunisia','Sweden'],
+  G: ['Belgium','Iran','Egypt','New Zealand'],
+  H: ['Spain','Uruguay','Saudi Arabia','Cape Verde'],
+  I: ['France','Senegal','Norway','Iraq'],
+  J: ['Argentina','Austria','Algeria','Jordan'],
+  K: ['Portugal','Colombia','Uzbekistan','DR Congo'],
+  L: ['England','Croatia','Panama','Ghana']
+};
+const ALL_TEAMS = Object.values(GROUPS).flat();
+
+// ============================================================
+// NAV
+// ============================================================
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'leaderboard') loadLeaderboard();
+  if (id === 'admin') checkAdminAccess();
+  if (id === 'setup') renderConfigStatus();
+}
+
+// ============================================================
+// FORM HELPERS
+// ============================================================
+let predSemis = [], predTopTeams = [], predEngland = '';
+let predGW = {};
+let resSemis = [], resTopTeams = [], resEngland = '';
+let adminIn = false;
+
+function buildTeamSelect(id, val) {
+  const s = document.getElementById(id);
+  s.innerHTML = '<option value="">— Select a team —</option>';
+  ALL_TEAMS.forEach(t => {
+    const o = document.createElement('option');
+    o.value = t; o.textContent = t;
+    if (t === val) o.selected = true;
+    s.appendChild(o);
+  });
+}
+
+function buildChips(cid, max, arr, countId) {
+  const c = document.getElementById(cid);
+  c.innerHTML = '';
+  ALL_TEAMS.forEach(team => {
+    const b = document.createElement('button');
+    const sel = arr.includes(team);
+    b.className = 'team-chip' + (sel ? ' selected' : (arr.length >= max ? ' maxed' : ''));
+    b.textContent = team;
+    b.onclick = () => {
+      if (arr.includes(team)) arr.splice(arr.indexOf(team), 1);
+      else if (arr.length < max) arr.push(team);
+      buildChips(cid, max, arr, countId);
+    };
+    c.appendChild(b);
+  });
+  document.getElementById(countId).textContent = arr.length;
+}
+
+function buildGWForm(cid, stateObj) {
+  const c = document.getElementById(cid);
+  c.innerHTML = '';
+  Object.entries(GROUPS).forEach(([grp, teams]) => {
+    const d = document.createElement('div');
+    d.style.marginBottom = '0';
+    d.innerHTML = `<label style="display:block;font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em">Group ${grp} Winner</label>`;
+    const s = document.createElement('select');
+    s.style.cssText = 'width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:0.95rem;background:#f8fafc;';
+    s.innerHTML = '<option value="">— Select —</option>';
+    teams.forEach(t => {
+      const o = document.createElement('option');
+      o.value = t; o.textContent = t;
+      if (stateObj[grp] === t) o.selected = true;
+      s.appendChild(o);
+    });
+    s.onchange = () => { stateObj[grp] = s.value; };
+    d.appendChild(s); c.appendChild(d);
+  });
+}
+
+function selEngland(btn, val) {
+  predEngland = val;
+  document.querySelectorAll('#england-stages .stage-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+function selResEngland(btn, val) {
+  resEngland = val;
+  document.querySelectorAll('#res-england-stages .stage-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function initForms() {
+  buildTeamSelect('pred-winner');
+  buildChips('semi-chips', 4, predSemis, 'semi-count');
+  buildChips('topteam-chips', 3, predTopTeams, 'topteam-count');
+  buildGWForm('group-winners-form', predGW);
+}
+
+// ============================================================
+// SCORING
+// ============================================================
+function calcScore(entry, res) {
+  if (!res) return 0;
+  let s = 0;
+  const semis     = res.semis      || [];
+  const topteams  = res.top_teams  || [];
+  const gw        = res.group_winners || {};
+  const eSemis    = entry.semis     || [];
+  const eTopTeams = entry.top_teams || [];
+  const eGW       = entry.group_winners || {};
+
+  if (res.winner && entry.winner === res.winner) s += 10;
+  if (semis.length) s += eSemis.filter(x => semis.includes(x)).length * 2;
+  if (res.top_scorer && (entry.top_scorer||'').toLowerCase().trim() === res.top_scorer.toLowerCase().trim()) s += 5;
+  if (topteams.length) s += eTopTeams.filter(x => topteams.includes(x)).length * 3;
+  if (res.england && entry.england === res.england) s += 2;
+  Object.entries(gw).forEach(([g,w]) => { if (w && eGW[g] === w) s += 1; });
+  return s;
+}
+
+// ============================================================
+// DB HELPERS
+// ============================================================
+function requireSB() {
+  if (!sbClient) {
+    if (!initSupabase()) throw new Error('Supabase not configured. Please visit the Setup tab.');
+  }
+  return sbClient;
+}
+
+async function getResults() {
+  const sb = requireSB();
+  const { data, error } = await sb.from('wc2026_results').select('*').limit(1);
+  if (error) throw error;
+  return data && data.length ? data[0] : null;
+}
+
+async function getAllEntries() {
+  const sb = requireSB();
+  const { data, error } = await sb.from('wc2026_predictions').select('*').order('score', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+// ============================================================
+// SUBMIT PREDICTION
+// ============================================================
+async function submitPrediction() {
+  const name = document.getElementById('pred-name').value.trim();
+  const winner = document.getElementById('pred-winner').value;
+  const topscorer = document.getElementById('pred-topscorer').value.trim();
+
+  if (!name)     return showAlert('predict-alert','error','Please enter your name.');
+  if (!winner)   return showAlert('predict-alert','error','Please select a World Cup winner.');
+  if (predSemis.length !== 4)    return showAlert('predict-alert','error','Please select exactly 4 semi-finalists.');
+  if (!topscorer)return showAlert('predict-alert','error','Please enter a top scorer.');
+  if (predTopTeams.length !== 3) return showAlert('predict-alert','error','Please select exactly 3 top scoring teams.');
+  if (!predEngland) return showAlert('predict-alert','error','Please select where England will finish.');
+  if (Object.keys(predGW).length < 12 || Object.values(predGW).some(v=>!v))
+    return showAlert('predict-alert','error','Please pick a winner for all 12 groups.');
+
+  let sb;
+  try { sb = requireSB(); } catch(e) { return showAlert('predict-alert','error', e.message); }
+
+  showAlert('predict-alert','info','<span class="spinner spinner-dark"></span>Saving to Supabase…');
+
+  try {
+    // Check existing
+    const { data: existing } = await sb.from('wc2026_predictions').select('id').eq('player_name', name);
+    if (existing && existing.length > 0) {
+      if (!confirm(`An entry already exists for "${name}". Overwrite it?`)) { showAlert('predict-alert','',''); return; }
+      const { error } = await sb.from('wc2026_predictions').delete().eq('player_name', name);
+      if (error) throw error;
+    }
+
+    // Calculate current score
+    let score = 0;
+    try { const res = await getResults(); score = calcScore({ winner, semis: predSemis, top_scorer: topscorer, top_teams: predTopTeams, england: predEngland, group_winners: predGW }, res); } catch(e) {}
+
+    const { error } = await sb.from('wc2026_predictions').insert({
+      player_name: name,
+      winner,
+      semis: predSemis,
+      top_scorer: topscorer,
+      top_teams: predTopTeams,
+      england: predEngland,
+      group_winners: predGW,
+      score,
+      submitted_at: new Date().toISOString()
+    });
+    if (error) throw error;
+
+    showAlert('predict-alert','success',`✅ Predictions submitted for ${name}! Good luck! 🍀`);
+    // Reset form
+    document.getElementById('pred-name').value = '';
+    document.getElementById('pred-winner').value = '';
+    document.getElementById('pred-topscorer').value = '';
+    predSemis = []; predTopTeams = []; predEngland = ''; predGW = {};
+    initForms();
+    document.querySelectorAll('#england-stages .stage-btn').forEach(b => b.classList.remove('selected'));
+  } catch(e) {
+    showAlert('predict-alert','error','❌ Error: ' + e.message);
+  }
+}
+
+// ============================================================
+// LEADERBOARD
+// ============================================================
+async function loadLeaderboard() {
+  document.getElementById('lb-status').className = 'alert alert-info';
+  document.getElementById('lb-status').innerHTML = '<span class="spinner spinner-dark"></span> Loading from Supabase…';
+  try {
+    requireSB();
+    const entries = await getAllEntries();
+    const max = entries[0] ? (entries[0].score || 1) : 1;
+    const tbody = document.getElementById('lb-body');
+    if (!entries.length) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">No entries yet — be the first!</td></tr>';
+      document.getElementById('lb-status').textContent = '0 entries.';
+      return;
+    }
+    tbody.innerHTML = entries.map((e, i) => {
+      const rank = i + 1;
+      const bc = rank===1?'rank-1':rank===2?'rank-2':rank===3?'rank-3':'rank-other';
+      const bar = Math.max(4, Math.round(((e.score||0)/Math.max(max,1))*200));
+      return `<tr onclick="showBreakdown('${e.id}')" style="cursor:pointer" title="Click for score breakdown">
+        <td><span class="rank-badge ${bc}">${rank}</span></td>
+        <td><strong>${e.player_name}</strong></td>
+        <td><strong style="font-size:1.1rem">${e.score||0}</strong> pts</td>
+        <td><div class="score-bar" style="width:${bar}px"></div></td>
+      </tr>`;
+    }).join('');
+    document.getElementById('lb-status').textContent = `${entries.length} player${entries.length!==1?'s':''} — click a row for score breakdown.`;
+    document.getElementById('lb-status').className = 'alert alert-info';
+  } catch(e) {
+    document.getElementById('lb-status').innerHTML = '❌ ' + e.message;
+    document.getElementById('lb-status').className = 'alert alert-error';
+  }
+}
+
+async function showBreakdown(id) {
+  const card = document.getElementById('breakdown-card');
+  const content = document.getElementById('breakdown-content');
+  card.style.display = 'block';
+  content.innerHTML = '<span class="spinner spinner-dark"></span> Loading…';
+  try {
+    const sb = requireSB();
+    const { data: ed } = await sb.from('wc2026_predictions').select('*').eq('id', id).single();
+    const res = await getResults() || {};
+    const e = ed;
+    const semis     = res.semis      || [];
+    const topteams  = res.top_teams  || [];
+    const gw        = res.group_winners || {};
+    const eSemis    = e.semis        || [];
+    const eTopTeams = e.top_teams    || [];
+    const eGW       = e.group_winners|| {};
+
+    const rows = [
+      ['World Cup Winner', e.winner||'—', res.winner||'?', res.winner&&e.winner===res.winner?10:0, 10],
+      ['Top Scorer', e.top_scorer||'—', res.top_scorer||'?', res.top_scorer&&(e.top_scorer||'').toLowerCase().trim()===res.top_scorer.toLowerCase().trim()?5:0, 5],
+      ['England Stage', e.england||'—', res.england||'?', res.england&&e.england===res.england?2:0, 2],
+      ['Semi-Finalists (×4)', eSemis.join(', ')||'—', semis.join(', ')||'?', semis.length?eSemis.filter(s=>semis.includes(s)).length*2:0, 8],
+      ['Top 3 Teams (×3)', eTopTeams.join(', ')||'—', topteams.join(', ')||'?', topteams.length?eTopTeams.filter(t=>topteams.includes(t)).length*3:0, 9],
+      ['Group Winners (×12)', Object.values(eGW).join(', ')||'—', Object.values(gw).join(', ')||'?',
+        Object.keys(gw).length?Object.entries(gw).filter(([g,w])=>w&&eGW[g]===w).length:0, 12]
+    ];
+    content.innerHTML = `<h3 style="margin-bottom:12px">${e.player_name} — ${e.score||0} pts</h3>
+      <table class="breakdown-table"><thead><tr><th>Category</th><th>Your Pick</th><th>Correct Answer</th><th>Pts</th><th>Max</th></tr></thead><tbody>
+      ${rows.map(([cat,pick,correct,pts,max])=>`<tr><td>${cat}</td><td style="font-size:0.8rem;color:var(--muted)">${pick}</td><td style="font-size:0.8rem">${correct}</td><td class="pts-cell">${pts}</td><td style="color:var(--muted)">${max}</td></tr>`).join('')}
+      </tbody></table>`;
+    card.scrollIntoView({ behavior: 'smooth' });
+  } catch(e) { content.innerHTML = '❌ ' + e.message; }
+}
+
+// ============================================================
+// GROUPS & KNOCKOUT
+// ============================================================
+function renderGroups() {
+  document.getElementById('groups-grid').innerHTML = Object.entries(GROUPS).map(([grp, teams]) =>
+    `<div class="group-card"><div class="group-header">Group ${grp}</div><ul>${teams.map(t=>`<li>${t}</li>`).join('')}</ul></div>`
+  ).join('');
+}
+function renderKnockout() {
+  const stages = [
+    { label:'Round of 32', pairs:['A2 v B2','C1 v F2','E1 v 3rd','F1 v C2','E2 v I2','I1 v 3rd','A1 v 3rd','L1 v 3rd','G1 v 3rd','D1 v 3rd','H1 v J2','K2 v L2','B1 v 3rd','D2 v G2','J1 v H2','K1 v 3rd'] },
+    { label:'Round of 16', pairs:['R32 W1/W2','R32 W3/W4','R32 W5/W6','R32 W7/W8','R32 W9/W10','R32 W11/W12','R32 W13/W14','R32 W15/W16'] },
+    { label:'Quarter-Finals', pairs:['QF1','QF2','QF3','QF4'] },
+    { label:'Semi-Finals', pairs:['SF1','SF2'] },
+    { label:'Final 🏆', isFinal:true, pairs:['19 July 2026 · MetLife Stadium, NJ'] }
+  ];
+  document.getElementById('bracket').innerHTML = stages.map(s =>
+    `<div class="stage${s.isFinal?' final':''}">
+      <div class="stage-title">${s.label}</div>
+      <div class="stage-matches">${s.pairs.map(p=>`<div class="match-box">${p}</div>`).join('')}</div>
+    </div>`
+  ).join('');
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+function checkAdminAccess() {
+  if (adminIn) { document.getElementById('admin-login-wrap').style.display='none'; document.getElementById('admin-panel').style.display='block'; loadAdminPanel(); }
+  else { document.getElementById('admin-login-wrap').style.display='block'; document.getElementById('admin-panel').style.display='none'; }
+}
+function doAdminLogin() {
+  const pw = document.getElementById('admin-pw').value;
+  if (pw === getConfig().pw) { adminIn = true; checkAdminAccess(); }
+  else showAlert('admin-login-alert','error','Incorrect password.');
+}
+function doAdminLogout() { adminIn = false; checkAdminAccess(); }
+
+async function loadAdminPanel() {
+  buildTeamSelect('res-winner');
+  buildChips('res-semi-chips', 4, resSemis, 'res-semi-count');
+  buildChips('res-topteam-chips', 3, resTopTeams, 'res-topteam-count');
+  const resGW = {};
+  try {
+    const res = await getResults();
+    if (res) {
+      document.getElementById('res-winner').value = res.winner || '';
+      resSemis.length = 0; (res.semis||[]).forEach(x => resSemis.push(x));
+      resTopTeams.length = 0; (res.top_teams||[]).forEach(x => resTopTeams.push(x));
+      resEngland = res.england || '';
+      if (resEngland) document.querySelectorAll('#res-england-stages .stage-btn').forEach(b => { if (b.textContent.trim() === resEngland || b.textContent.includes(resEngland)) b.classList.add('selected'); });
+      document.getElementById('res-topscorer').value = res.top_scorer || '';
+      Object.assign(resGW, res.group_winners || {});
+      buildChips('res-semi-chips', 4, resSemis, 'res-semi-count');
+      buildChips('res-topteam-chips', 3, resTopTeams, 'res-topteam-count');
+    }
+  } catch(e) { console.warn('Could not load results', e); }
+  buildGWForm('res-group-winners', resGW);
+  await loadEntriesList();
+}
+
+async function saveResults() {
+  const resGW = {};
+  Object.keys(GROUPS).forEach(g => {
+    const el = document.querySelector(`#res-group-winners select:nth-child(${Object.keys(GROUPS).indexOf(g)+1})`);
+  });
+  // Collect from the GW form via onchange-bound stateObj
+  // We need a dedicated object; rebuild it from selects
+  const gwObj = {};
+  const gwContainer = document.getElementById('res-group-winners');
+  const sels = gwContainer.querySelectorAll('select');
+  Object.keys(GROUPS).forEach((g, i) => { gwObj[g] = sels[i] ? sels[i].value : ''; });
+
+  const payload = {
+    winner: document.getElementById('res-winner').value,
+    semis: resSemis,
+    top_scorer: document.getElementById('res-topscorer').value.trim(),
+    top_teams: resTopTeams,
+    england: resEngland,
+    group_winners: gwObj,
+    updated_at: new Date().toISOString()
+  };
+
+  showAlert('admin-alert','info','<span class="spinner spinner-dark"></span>Saving…');
+  try {
+    const sb = requireSB();
+    const existing = await getResults();
+    if (existing) {
+      const { error } = await sb.from('wc2026_results').update(payload).eq('id', existing.id);
+      if (error) throw error;
+    } else {
+      const { error } = await sb.from('wc2026_results').insert(payload);
+      if (error) throw error;
+    }
+    // Recalculate all scores
+    const entries = await getAllEntries();
+    for (const entry of entries) {
+      const newScore = calcScore(entry, payload);
+      if (newScore !== entry.score) {
+        await sb.from('wc2026_predictions').update({ score: newScore }).eq('id', entry.id);
+      }
+    }
+    showAlert('admin-alert','success',`✅ Results saved! ${entries.length} player scores recalculated.`);
+    await loadEntriesList();
+  } catch(e) { showAlert('admin-alert','error','❌ ' + e.message); }
+}
+
+async function loadEntriesList() {
+  const el = document.getElementById('entries-list');
+  try {
+    const entries = await getAllEntries();
+    if (!entries.length) { el.innerHTML = '<p style="color:var(--muted);text-align:center;padding:20px">No entries yet.</p>'; return; }
+    el.innerHTML = entries.map(e =>
+      `<div class="entry-row">
+        <div><strong>${e.player_name}</strong> <span style="font-size:0.78rem;color:var(--muted)">${e.submitted_at ? new Date(e.submitted_at).toLocaleDateString('en-GB') : ''}</span></div>
+        <div>
+          <span class="tag">🏆 ${(e.winner||'?').split(' ').slice(0,2).join(' ')}</span>
+          <span class="tag">⚽ ${e.top_scorer||'?'}</span>
+          <span class="tag">🦁 ${e.england||'?'}</span>
+          <strong style="margin-left:8px;color:var(--green)">${e.score||0} pts</strong>
+          <button onclick="deleteEntry('${e.id}','${e.player_name.replace(/'/g,"\\'")}');" style="margin-left:8px;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:0.75rem">Delete</button>
+        </div>
+      </div>`
+    ).join('');
+  } catch(err) { el.innerHTML = `<p style="color:var(--secondary)">Error: ${err.message}</p>`; }
+}
+
+async function deleteEntry(id, name) {
+  if (!confirm(`Delete entry for ${name}?`)) return;
+  try {
+    const sb = requireSB();
+    const { error } = await sb.from('wc2026_predictions').delete().eq('id', id);
+    if (error) throw error;
+    await loadEntriesList();
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+async function exportCSV() {
+  try {
+    const entries = await getAllEntries();
+    if (!entries.length) return alert('No entries to export.');
+    const headers = ['Name','Score','Winner','Semi-Finalists','Top Scorer','Top Teams','England Stage','Group Winners','Submitted'];
+    const rows = entries.map(e => [
+      e.player_name, e.score||0, e.winner||'',
+      (e.semis||[]).join('|'), e.top_scorer||'',
+      (e.top_teams||[]).join('|'), e.england||'',
+      Object.entries(e.group_winners||{}).map(([g,w])=>g+':'+w).join('|'),
+      e.submitted_at ? new Date(e.submitted_at).toLocaleString('en-GB') : ''
+    ]);
+    const csv = [headers,...rows].map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
+    a.download = 'wc2026_predictions.csv'; a.click();
+  } catch(e) { alert('Export error: ' + e.message); }
+}
+
+// ============================================================
+// SETUP
+// ============================================================
+function renderConfigStatus() {
+  const { url, key, pw } = getConfig();
+  const banner = document.getElementById('config-status');
+  banner.innerHTML = `
+    <div>Supabase URL: ${url ? `<span class="is-set">✅ ${url}</span>` : '<span class="not-set">❌ Not set</span>'}</div>
+    <div>Supabase Key: ${key ? `<span class="is-set">✅ ${key.substring(0,20)}…</span>` : '<span class="not-set">❌ Not set</span>'}</div>
+    <div>Admin PW: ${pw !== DEFAULT_PW ? '<span class="is-set">✅ Custom password set</span>' : '<span class="not-set">⚠️ Using default (worldcup2026)</span>'}</div>
+  `;
+  if (url) document.getElementById('cfg-url').value = url;
+  if (key) document.getElementById('cfg-key').value = key;
+}
+
+function saveConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  const pw  = document.getElementById('cfg-admin-pw').value.trim();
+  if (url) localStorage.setItem(CFG_URL, url);
+  if (key) localStorage.setItem(CFG_KEY, key);
+  if (pw)  localStorage.setItem(CFG_PW, pw);
+  sbClient = null;
+  initSupabase();
+  renderConfigStatus();
+  document.getElementById('not-configured-banner').style.display = 'none';
+  showAlert('setup-alert','success','✅ Configuration saved! The app is now connected to Supabase.');
+}
+
+async function testConnection() {
+  const el = document.getElementById('setup-alert');
+  el.className = 'alert alert-info';
+  el.innerHTML = '<span class="spinner spinner-dark"></span> Testing connection…';
+  try {
+    const sb = requireSB();
+    const { error: e1 } = await sb.from('wc2026_predictions').select('id').limit(1);
+    if (e1) throw new Error('wc2026_predictions: ' + e1.message);
+    const { error: e2 } = await sb.from('wc2026_results').select('id').limit(1);
+    if (e2) throw new Error('wc2026_results: ' + e2.message);
+    el.className = 'alert alert-success';
+    el.innerHTML = '✅ Connection successful! Both tables found. Your app is ready to share.';
+  } catch(e) {
+    el.className = 'alert alert-error';
+    el.innerHTML = '❌ ' + e.message + '<br><small>Check your URL and key, and make sure you ran the SQL in step 2.</small>';
+  }
+}
+
+function showAlert(id, type, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!msg) { el.innerHTML=''; el.className=''; return; }
+  el.className = 'alert alert-' + (type==='success'?'success':type==='info'?'info':type==='warn'?'warn':'error');
+  el.innerHTML = msg;
+  if (type === 'success') setTimeout(() => { el.innerHTML=''; el.className=''; }, 6000);
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+const configured = initSupabase();
+if (!configured) {
+  document.getElementById('not-configured-banner').style.display = 'block';
+  document.getElementById('header-sub').textContent = '⚠️ Setup required — see Setup tab';
+} else {
+  document.getElementById('header-sub').textContent = 'Office Predictions League — Supabase Edition';
+}
+initForms();
+renderGroups();
+renderKnockout();
+renderConfigStatus();
+</script>
+</body>
+</html>
